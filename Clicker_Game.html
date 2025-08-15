@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Gem Clicker</title>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+        }
+        body {
+            background: linear-gradient(120deg, #ff8800, #ffbb33);
+            color: #ffffff;
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: row;
+            position: relative;
+            height: 100vh;
+        }
+        #game {
+            flex: 2;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            height: 100vh;
+            box-sizing: border-box;
+        }
+        #sidebar {
+            background-color: #003366;
+            padding: 20px;
+            width: 33%;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            overflow-y: auto;
+            box-sizing: border-box;
+            height: 100vh;
+        }
+        /* Custom scrollbar */
+        #sidebar::-webkit-scrollbar {
+            width: 12px;
+        }
+        #sidebar::-webkit-scrollbar-track {
+            background: #002244;
+        }
+        #sidebar::-webkit-scrollbar-thumb {
+            background-color: #ffaa33;
+            border-radius: 6px;
+            border: 3px solid #002244;
+        }
+        button {
+            background-color: #ff9900;
+            color: #003366;
+            border: 2px solid #ffffff;
+            padding: 20px;
+            margin: 10px 0;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-radius: 5px;
+            font-size: 18px;
+        }
+        button:hover:not(:disabled) {
+            transform: scale(1.05);
+            background-color: #ffaa33;
+        }
+        button:disabled {
+            background-color: #666;
+            cursor: not-allowed;
+            color: #ccc;
+        }
+        .upgrade-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        #ad-placeholder {
+            width: 100%;
+            height: 100px;
+            background-color: #444;
+            color: #ccc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            font-size: 14px;
+            border: 1px dashed #ccc;
+            flex-shrink: 0;
+        }
+        @keyframes pop { 0% { transform: scale(1); opacity: 1; } 50% { transform: scale(2); opacity: 0.7; } 100% { transform: scale(1); opacity: 0; } }
+        .pop-text { position: absolute; font-size: 24px; color: #ffff33; pointer-events: none; animation: pop 0.5s forwards; }
+        #background-anim { position: absolute; width: 200%; height: 200%; background: radial-gradient(circle, #ff8800, #ffbb33, #ff8800); animation: moveBackground 20s linear infinite; z-index: -1; transition: background 0.2s; }
+        @keyframes moveBackground { 0% { transform: translate(0,0); } 50% { transform: translate(-50px,-50px); } 100% { transform: translate(0,0); } }
+        #click-btn {
+            font-size: 100px;
+            width: 288px; /* 60% of original 480px */
+            height: 288px;
+            border-radius: 50%;
+            background-color: #00ccff;
+            border: 4px solid #ffaa33;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        #bottom-ad-space {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: calc(66% - 20px);
+            height: 80px;
+            background-color: #222;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ccc;
+            border-top: 2px solid #555;
+            margin-left: 20px;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #ffaa33;
+            outline: none;
+            margin-top: 5px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #00ccff;
+            cursor: pointer;
+            border: 2px solid #003366;
+        }
+        audio { display: none; }
+    </style>
+</head>
+<body>
+    <div id="background-anim"></div>
+    <div id="game">
+        <button id="click-btn">🪨</button>
+    </div>
+    <div id="sidebar">
+        <div id="ad-placeholder">Ad Placeholder</div>
+        <h2>Stats</h2>
+        <p>Gems: <span id="clicks">0</span></p>
+        <p>Gems per click: <span id="cpc">1</span></p>
+        <p>Gems per second: <span id="cps">0</span></p>
+        <h3>Upgrades</h3>
+        <div class="upgrade-container" id="upgrade-list">
+            <button id="upgrade1">⛏ Basic Drill +1 GPC (10 gems)</button>
+            <button id="upgrade2">⚡ Auto Clicker +1 GPS (50 gems)</button>
+            <button id="upgrade3">💎 Advanced Drill +5 GPC (100 gems)</button>
+            <button id="upgrade4">🚀 Quantum Extractor +5 GPS (200 gems)</button>
+            <button id="upgrade5">🛠 Mega Drill +20 GPC (1000 gems)</button>
+            <button id="upgrade6">🌌 Cosmic Extractor +20 GPS (2000 gems)</button>
+        </div>
+        <label for="buy-multiplier">Buy x:</label>
+        <input type="range" id="buy-multiplier-slider" min="1" max="100" step="1" value="1">
+        <span id="buy-multiplier-display">1</span>
+        <button id="prestige-btn" style="margin-top:20px; background-color:#ff5555; color:#fff;">Prestige</button>
+    </div>
+    <div id="bottom-ad-space">Bottom Ad Space</div>
+    <audio id="click-sound" src="https://www.soundjay.com/button/beep-07.wav"></audio>
+    <audio id="upgrade-sound" src="https://www.soundjay.com/button/button-3.wav"></audio>
+    <audio id="ambient-music" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" loop autoplay></audio>
+    <script>
+        let clicks = parseFloat(localStorage.getItem('clicks')) || 0;
+        let cpc = parseFloat(localStorage.getItem('cpc')) || 1;
+        let cps = parseFloat(localStorage.getItem('cps')) || 0;
+        let prestigeCount = parseInt(localStorage.getItem('prestige')) || 0;
+        let bgHue = 30;
+        let prestigeMultiplier = 1 + prestigeCount * 0.3;
+
+        const upgrades = [
+            {cost: 10, type: 'cpc', amount: 1, btn: document.getElementById('upgrade1'), bought: parseInt(localStorage.getItem('up1')) || 0},
+            {cost: 50, type: 'cps', amount: 1, btn: document.getElementById('upgrade2'), bought: parseInt(localStorage.getItem('up2')) || 0},
+            {cost: 100, type: 'cpc', amount: 5, btn: document.getElementById('upgrade3'), bought: parseInt(localStorage.getItem('up3')) || 0},
+            {cost: 200, type: 'cps', amount: 5, btn: document.getElementById('upgrade4'), bought: parseInt(localStorage.getItem('up4')) || 0},
+            {cost: 1000, type: 'cpc', amount: 20, btn: document.getElementById('upgrade5'), bought: parseInt(localStorage.getItem('up5')) || 0},
+            {cost: 2000, type: 'cps', amount: 20, btn: document.getElementById('upgrade6'), bought: parseInt(localStorage.getItem('up6')) || 0}
+        ];
+
+        function saveGame() {
+            localStorage.setItem('clicks', clicks);
+            localStorage.setItem('cpc', cpc);
+            localStorage.setItem('cps', cps);
+            localStorage.setItem('prestige', prestigeCount);
+            upgrades.forEach((u,i)=> localStorage.setItem('up'+(i+1), u.bought));
+        }
+
+        function updateDisplay() {
+            document.getElementById('clicks').textContent = clicks.toFixed(2);
+            document.getElementById('cpc').textContent = cpc.toFixed(2);
+            document.getElementById('cps').textContent = cps.toFixed(2);
+            upgrades.forEach(u => {
+                let currentCost = Math.floor(u.cost * Math.pow(1.15, u.bought));
+                u.currentCost = currentCost;
+                u.btn.textContent = u.btn.textContent.split('(')[0] + '(' + currentCost + ' gems)';
+                u.btn.disabled = clicks < currentCost;
+                u.btn.style.color = u.btn.disabled ? '#ccc' : '#003366';
+            });
+        }
+
+        const slider = document.getElementById('buy-multiplier-slider');
+        const sliderDisplay = document.getElementById('buy-multiplier-display');
+        slider.addEventListener('input', () => {
+            sliderDisplay.textContent = slider.value;
+        });
+
+        function showPop(text) {
+            const pop = document.createElement('div');
+            pop.className = 'pop-text';
+            pop.style.left = (window.innerWidth/2 + Math.random()*200-100) + 'px';
+            pop.style.top = (window.innerHeight/2 + Math.random()*200-100) + 'px';
+            pop.textContent = text;
+            document.body.appendChild(pop);
+            setTimeout(() => pop.remove(), 600);
+        }
+
+        function changeBackgroundColor() {
+            bgHue = (bgHue + 3) % 360;
+            document.getElementById('background-anim').style.background = `radial-gradient(circle, hsl(${bgHue}, 80%, 50%), hsl(${(bgHue+60)%360}, 80%, 55%), hsl(${(bgHue+120)%360}, 80%, 60%))`;
+        }
+
+        function clickButton() {
+            clicks += cpc * prestigeMultiplier;
+            changeBackgroundColor();
+            document.getElementById('click-sound').play();
+            const btn = document.getElementById('click-btn');
+            btn.style.transform = 'scale(1.2)';
+            setTimeout(() => btn.style.transform = 'scale(1)', 100);
+            showPop('+' + (cpc * prestigeMultiplier).toFixed(2));
+            updateDisplay();
+            saveGame();
+        }
+
+        function buyUpgrade(index) {
+            const u = upgrades[index-1];
+            const multiplier = parseInt(slider.value);
+            let totalBought = 0;
+            for(let i=0;i<multiplier;i++){
+                let cost = Math.floor(u.cost * Math.pow(1.15, u.bought));
+                if(clicks >= cost){
+                    clicks -= cost;
+                    const amount = u.amount * prestigeMultiplier;
+                    if(u.type==='cpc') cpc += amount;
+                    else cps += amount;
+                    u.bought++;
+                    totalBought++;
+                } else break;
+            }
+            if(totalBought>0){
+                document.getElementById('upgrade-sound').play();
+                u.btn.style.backgroundColor = '#ffff33';
+                showPop('Purchased x'+totalBought+'!');
+                setTimeout(() => u.btn.style.backgroundColor = '#ff9900', 200);
+            }
+            updateDisplay();
+            saveGame();
+        }
+
+        function prestige() {
+            if(confirm('Are you sure you want to prestige? This will reset your gems and upgrades but give +30% boost!')){
+                clicks = 0;
+                cpc = 1;
+                cps = 0;
+                upgrades.forEach(u=> u.bought=0);
+                prestigeCount++;
+                prestigeMultiplier = 1 + prestigeCount * 0.3;
+                updateDisplay();
+                saveGame();
+            }
+        }
+
+        upgrades.forEach((u,i)=> u.btn.addEventListener('click',()=>buyUpgrade(i+1)));
+        document.getElementById('click-btn').addEventListener('click',clickButton);
+        document.getElementById('prestige-btn').addEventListener('click', prestige);
+
+        setInterval(() => {
+            if(cps>0){
+                clicks += cps * prestigeMultiplier;
+                changeBackgroundColor();
+                showPop('+' + (cps * prestigeMultiplier).toFixed(2));
+                updateDisplay();
+                saveGame();
+            }
+        }, 1000);
+
+        updateDisplay();
+    </script>
+</body>
+</html>
